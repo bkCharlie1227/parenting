@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little Echoes — Hong Kong Parenting Simulator</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+<body data-view="parent">
+  <div id="app" class="app-shell">
+
+    <!-- =========================================================
+         TITLE / START OVERLAY
+         ========================================================= -->
+    <section id="title-screen" class="overlay-screen active" aria-label="Start Game">
+      <div class="title-card">
+        <span class="title-badge">Interactive Parenting Story • Hong Kong</span>
+        <h1 class="game-title">Little Echoes</h1>
+        <p class="game-subtitle">
+          No scores. No game over. Just everyday Hong Kong moments from age 3 to 6—and the quiet ways your words shape how a child sees the world.
+        </p>
+
+        <form id="start-form" class="start-form">
+          <div class="form-group">
+            <label for="child-name-input">Your child's name</label>
+            <input
+              type="text"
+              id="child-name-input"
+              maxlength="16"
+              value="Yoyo"
+              placeholder="e.g. Yoyo, Jayden, Tsz Hin"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="parent-role-select">Your child calls you</label>
+            <select id="parent-role-select">
+              <option value="Mama">Mama</option>
+              <option value="Papa">Papa</option>
+              <option value="Mum">Mum</option>
+              <option value="Dad">Dad</option>
+            </select>
+          </div>
+
+          <div class="start-actions">
+            <button type="submit" class="btn btn-primary">Start at Age 3 (K1)</button>
+            <button type="button" id="continue-btn" class="btn btn-secondary hidden">
+              Continue Saved Journey
+            </button>
+          </div>
+        </form>
+
+        <div class="title-hints">
+          <span>Switch to <strong>Child View</strong> anytime to hear their inner thoughts.</span>
+          <span>Click <strong>End & Reflect</strong> whenever you're ready for your Note Card.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TOP NAVIGATION HUD
+         ========================================================= -->
+    <header id="top-hud" class="top-hud hidden">
+      <div class="hud-left">
+        <div class="age-pill">
+          <span id="hud-age">Age 3y 0m</span>
+          <span class="pill-divider">•</span>
+          <span id="hud-stage">K1</span>
+        </div>
+        <div id="hud-location" class="location-pill">Living Room, Home</div>
+      </div>
+
+      <div class="hud-right">
+        <button
+          type="button"
+          id="btn-toggle-view"
+          class="btn btn-view-toggle"
+          aria-pressed="false"
+          title="Switch between Parent View and Child's inner world"
+        >
+          <span class="view-dot"></span>
+          <span id="view-toggle-label">View: Parent</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-toggle-stats"
+          class="btn btn-ghost"
+          aria-expanded="false"
+          aria-controls="stats-drawer"
+        >
+          Growth Stats
+        </button>
+
+        <button
+          type="button"
+          id="btn-end-reflect"
+          class="btn btn-accent"
+        >
+          End & Reflect
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         VISUAL NOVEL STAGE
+         ========================================================= -->
+    <main id="vn-stage" class="vn-stage hidden">
+      <!-- Procedural Hong Kong Background Layer -->
+      <div id="scene-bg" class="scene-bg" aria-hidden="true"></div>
+
+      <!-- Atmospheric Child View Banner (visible only in Child View) -->
+      <div id="child-view-banner" class="child-view-banner" aria-live="polite">
+        <span class="banner-tag">Child's Inner World</span>
+        <span id="child-view-subtext">Seeing how your words feel from their height...</span>
+      </div>
+
+      <!-- Optional Toast for Newly Unlocked Child Abilities (Age Growth) -->
+      <div id="milestone-toast" class="milestone-toast hidden" role="status">
+        <span class="toast-kicker">Growing Up</span>
+        <p id="milestone-toast-text"></p>
+      </div>
+
+      <!-- Character Portrait Layer -->
+      <div id="character-stage" class="character-stage">
+        <div id="child-portrait" class="child-portrait" aria-label="Child expression"></div>
+      </div>
+
+      <!-- =======================================================
+           DIALOGUE & INTERACTION BOX
+           ======================================================= -->
+      <section id="dialogue-panel" class="dialogue-panel" aria-live="polite">
+        <div class="dialogue-header">
+          <div class="speaker-meta">
+            <span id="speaker-name" class="speaker-name">Narrator</span>
+            <span id="speaker-tag" class="speaker-tag hidden">Inner Thought</span>
+          </div>
+          <span id="child-mood-cue" class="mood-cue">Curious</span>
+        </div>
+
+        <div id="dialogue-text" class="dialogue-text"></div>
+
+        <!-- Continue Prompt (Narrative / Reaction Beats) -->
+        <div id="continue-controls" class="continue-controls hidden">
+          <button type="button" id="btn-next" class="btn btn-primary">
+            Continue →
+          </button>
+        </div>
+
+        <!-- Parent Response Area (Preset Choices + Hybrid Free Text) -->
+        <div id="interaction-zone" class="interaction-zone hidden">
+          <div id="choices-list" class="choices-list" role="group" aria-label="Preset responses"></div>
+
+          <form id="custom-speech-form" class="custom-speech-form">
+            <div class="custom-input-wrap">
+              <input
+                type="text"
+                id="custom-speech-input"
+                placeholder="Or say it in your own words... (e.g. 'Take a deep breath, tell Mama what happened')"
+                maxlength="180"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn btn-speak">Speak</button>
+            </div>
+            <div class="custom-speech-meta">
+              <span id="analyzer-mode-label">Local Tone Engine active</span>
+              <button type="button" id="btn-ai-settings" class="link-btn">Optional AI Key</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Child View Lock Notice (when awaiting parent input while in Child View) -->
+        <div id="child-view-input-hint" class="child-view-input-hint hidden">
+          <p>You are currently observing your child's inner perspective.</p>
+          <button type="button" id="btn-return-parent" class="btn btn-secondary">
+            Switch Back to Parent View to Respond
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         COLLAPSIBLE GROWTH & STATS DRAWER (Hidden by Default)
+         ========================================================= -->
+    <aside id="stats-drawer" class="stats-drawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawer-child-title">Yoyo's Growth</h2>
+          <p id="drawer-child-age" class="drawer-subtitle">Age 3y 0m • K1</p>
+        </div>
+        <button type="button" id="btn-close-stats" class="btn-icon" aria-label="Close stats">
+          ×
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <section class="drawer-section">
+          <h3>Development Snapshot</h3>
+          <p class="drawer-note">
+            Stats shift quietly behind the scenes—there is no "perfect" bar. Notice how they balance each other.
+          </p>
+          <div id="stats-list" class="stats-list">
+            <!-- Populated dynamically by ui.js -->
+          </div>
+        </section>
+
+        <section class="drawer-section">
+          <h3>Unlocked Child Abilities</h3>
+          <ul id="unlocked-abilities-list" class="abilities-list">
+            <!-- Populated dynamically as child grows -->
+          </ul>
+        </section>
+
+        <section class="drawer-section">
+          <h3>Recent Echoes</h3>
+          <ul id="recent-memories-list" class="memories-preview-list">
+            <!-- Short non-spoiler memory log -->
+          </ul>
+        </section>
+      </div>
+    </aside>
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+
+    <!-- =========================================================
+         END-OF-GAME PARENTING NOTE CARD MODAL
+         ========================================================= -->
+    <section id="notecard-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="notecard-title">
+      <div class="notecard-sheet">
+        <header class="notecard-header">
+          <span class="notecard-kicker">Parenting Reflection Note Card</span>
+          <h2 id="notecard-title">Your Journey with Yoyo</h2>
+          <p id="notecard-span" class="notecard-span">Age 3y 0m to 3y 6m • 6 Months Experienced</p>
+        </header>
+
+        <div class="notecard-body">
+          <div class="archetype-box">
+            <span class="archetype-label">Your Dominant Voice</span>
+            <h3 id="notecard-archetype">The Patient Anchor</h3>
+            <p id="notecard-summary"></p>
+          </div>
+
+          <div class="notecard-grid">
+            <div class="notecard-block">
+              <h4>Where They Stand Today</h4>
+              <div id="notecard-stats" class="notecard-stats"></div>
+            </div>
+
+            <div class="notecard-block">
+              <h4>What Stayed With Them</h4>
+              <ul id="notecard-memories" class="notecard-list"></ul>
+            </div>
+          </div>
+
+          <div class="notecard-block reflection-notes-block">
+            <h4>Gentle Observations</h4>
+            <ul id="notecard-insights" class="notecard-list"></ul>
+          </div>
+        </div>
+
+        <footer class="notecard-footer">
+          <button type="button" id="btn-resume-play" class="btn btn-secondary">
+            Return & Keep Playing
+          </button>
+          <button type="button" id="btn-restart-game" class="btn btn-primary">
+            Start a Fresh Journey
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         OPTIONAL AI API SETTINGS MODAL
+         ========================================================= -->
+    <section id="ai-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+      <div class="small-modal-card">
+        <h3 id="ai-modal-title">Optional AI Custom Speech</h3>
+        <p class="small-modal-desc">
+          The game works fully offline using its built-in parenting tone engine. If you want live AI-generated child replies to your custom text, you can paste a Gemini API key below (stored only in your browser).
+        </p>
+        <div class="form-group">
+          <label for="api-key-input">Gemini API Key (Optional)</label>
+          <input type="password" id="api-key-input" placeholder="Leave blank for offline mode" />
+        </div>
+        <div class="small-modal-actions">
+          <button type="button" id="btn-close-ai" class="btn btn-ghost">Cancel</button>
+          <button type="button" id="btn-save-ai" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =========================================================
+       MODULAR SCRIPTS (Dependency Order, Zero Build Required)
+       ========================================================= -->
+  <script src="js/config.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/art.js" defer></script>
+  <script src="js/data/eventsAge3.js" defer></script>
+  <script src="js/data/eventsAge4.js" defer></script>
+  <script src="js/data/eventsAge5.js" defer></script>
+  <script src="js/speechAnalyzer.js" defer></script>
+  <script src="js/reflection.js" defer></script>
+  <script src="js/engine.js" defer></script>
+  <script src="js/ui.js" defer></script>
+</body>
+</html>
